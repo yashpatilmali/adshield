@@ -34,9 +34,21 @@ def _annotate_ocr(ocr: dict, findings) -> OCRInfo:
 
 
 async def run_audit(text: str, *, use_ai: bool = False, ocr: dict | None = None,
-                    vision: tuple[bytes, str] | None = None) -> AuditResult:
+                    vision: tuple[bytes, str] | None = None,
+                    check_links: bool = True, inspect_link_content: bool = False) -> AuditResult:
     """Audit `text`. `vision` is (image bytes, mime type) when image inspection was requested."""
     detection = detect(text)
+    if not check_links:
+        detection.link_checks = []
+        detection.findings = [f for f in detection.findings if not str(f.rule_id).startswith('link.')]
+    elif detection.link_checks:
+        from app.services.link_service import enrich_detected_links
+        try:
+            detection.findings, detection.link_checks = await enrich_detected_links(
+                detection.findings, detection.link_checks, inspect_content=inspect_link_content)
+        except Exception:
+            # Fail safe: keep local heuristic link checks.
+            pass
     findings = detection.findings
     info = AIInfo(requested=use_ai or vision is not None)
     observations: list[str] = []
@@ -76,5 +88,5 @@ async def run_audit(text: str, *, use_ai: bool = False, ocr: dict | None = None,
         segments=build_segments(text, findings, signals), timeline=build_timeline(findings),
         advisory=build_advisory(findings, score, notice), ai=info, notice=notice,
         ocr=_annotate_ocr(ocr, findings) if ocr is not None else None,
-        visual_observations=observations,
+        visual_observations=observations, link_checks=detection.link_checks,
     )

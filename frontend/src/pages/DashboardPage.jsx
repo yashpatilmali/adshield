@@ -32,7 +32,7 @@ export default function DashboardPage() {
       const samples = await api.samples()
       for (const [index, sample] of samples.entries()) {
         setProgress(`Auditing sample ${index + 1} of ${samples.length}`)
-        await api.auditText(sample.text, false)
+        await api.auditText(sample.text, { useAi: false, checkLinks: false, inspectLinkContent: false })
       }
       await reload()
     } catch (problem) {

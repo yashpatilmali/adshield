@@ -2,11 +2,12 @@
 import re
 from dataclasses import dataclass
 
+from app.engines.link_analyzer import analyze_links
 from app.engines.price_analyzer import analyze_prices
 from app.engines.rules import RULES, SIGNAL_PATTERNS
 from app.engines.text_utils import is_negated, normalize, overlaps, trim_span
 from app.models.rule import DIMENSION_LABELS, SEVERITY_RANK, Rule
-from app.schemas.audit import Finding, Signal
+from app.schemas.audit import Finding, LinkCheck, Signal
 
 REPEAT_FACTOR = 0.4  # a second hit of the same rule costs less than the first
 
@@ -15,6 +16,7 @@ REPEAT_FACTOR = 0.4  # a second hit of the same rule costs less than the first
 class Detection:
     findings: list[Finding]
     signals: list[Signal]
+    link_checks: list[LinkCheck]
 
 
 def _from_rule(rule: Rule, text: str, start: int, end: int) -> Finding:
@@ -159,7 +161,9 @@ def detect(text: str) -> Detection:
     norm = normalize(text)
     candidates = _match_rules(norm, text)
     price_findings, price_signals = analyze_prices(norm, text)
+    link_findings, link_checks = analyze_links(text)
     candidates += [(False, finding) for finding in price_findings]
+    candidates += [(False, finding) for finding in link_findings]
     findings = resolve_overlaps(candidates)
     _discount_repeats(findings)
     signals = _signals(norm, text, findings, price_signals)
@@ -167,7 +171,7 @@ def detect(text: str) -> Detection:
     findings += _combined_effects(findings, norm)
     for number, signal in enumerate(signals, 1):
         signal.id = f"s{number}"
-    return Detection(findings=assign_ids(findings), signals=signals)
+    return Detection(findings=assign_ids(findings), signals=signals, link_checks=link_checks)
 
 
 def assign_ids(findings: list[Finding]) -> list[Finding]:

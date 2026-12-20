@@ -12,8 +12,9 @@ from app.models.rule import DIMENSION_LABELS
 from app.schemas.audit import Finding
 from app.services.ai.base import AIAnalysis
 
-AI_POINTS = {"high": 45, "medium": 25, "verify": 10}
-AI_DIMENSION_CAP = 50  # rules stay the main driver of the score
+# AI findings materially affect score (additive only; they can never remove rule findings or raise score).
+AI_POINTS = {"high": 70, "medium": 45, "verify": 20}
+AI_DIMENSION_CAP = 100
 
 
 def locate(text: str, phrase: str) -> tuple[int, int] | None:

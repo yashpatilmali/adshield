@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Redirecting...</title>
+    <script>
+      // GitHub Pages has no SPA rewrite. Store the deep link, load the app root,
+      // then index.html restores the URL before React Router starts.
+      var parts = location.pathname.split('/').filter(Boolean)
+      var base = parts.length > 1 ? '/' + parts[0] + '/' : '/'
+      try {
+        sessionStorage.setItem('adshield:redirect', location.href)
+      } catch (error) {}
+      location.replace(base)
+    </script>
+  </head>
+  <body></body>
+</html>

@@ -8,10 +8,13 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
 import './index.css'
 
+const base = import.meta.env.BASE_URL || '/'
+const basename = base === '/' ? undefined : base.replace(/\/$/, '')
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <MotionConfig reducedMotion="user">
-      <BrowserRouter>
+      <BrowserRouter basename={basename}>
         <App />
       </BrowserRouter>
     </MotionConfig>

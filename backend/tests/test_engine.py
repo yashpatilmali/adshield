@@ -118,6 +118,18 @@ def test_different_ads_give_different_scores():
     assert len(scores) >= 5
 
 
+def test_link_is_flagged_but_not_verified():
+    detection = detect("Win a prize now! Visit http://amaz0n-login.xyz/verify to claim your reward.")
+    ids = {f.rule_id for f in detection.findings}
+    assert "link.suspicious" in ids
+    assert detection.link_checks
+    check = detection.link_checks[0]
+    assert check.verdict == "suspicious"
+    assert "Not secure (HTTP)" in {s.label for s in check.signals}
+    # We must not claim authenticity was verified.
+    assert "not verified" in check.summary.lower() or "not be trusted" in check.summary.lower()
+
+
 @pytest.mark.parametrize("text,rule", [
     ("Book before prices increase!", "urgency.pressure_words"),
     ("Offer ending soon", "urgency.limited_time"),

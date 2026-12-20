@@ -8,9 +8,10 @@ import DimensionBreakdown from './DimensionBreakdown.jsx'
 import FindingDetail from './FindingDetail.jsx'
 import HighlightedText, { CLEAR_SENTENCE, Legend } from './HighlightedText.jsx'
 import ImageEvidence from './ImageEvidence.jsx'
+import LinkChecks from './LinkChecks.jsx'
 import RealityTimeline from './RealityTimeline.jsx'
 import ScoreRing from './ScoreRing.jsx'
-import { Card, RiskBadge } from './ui.jsx'
+import { Card, RiskBadge } from './ui.jsx' 
 
 const RANK = { high: 3, medium: 2, verify: 1 }
 
@@ -146,6 +147,7 @@ export default function AuditReport({ result, onEditText }) {
       )}
 
       <RealityTimeline timeline={result.timeline} onSelect={showFromElsewhere} />
+      <LinkChecks links={result.link_checks} />
       <Advisory advisory={advisory} level={score.risk_level} />
       <DimensionBreakdown score={score} />
     </motion.div>

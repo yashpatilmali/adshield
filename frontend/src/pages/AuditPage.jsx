@@ -4,7 +4,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 
 import AuditLoader from '../components/AuditLoader.jsx'
 import AuditReport from '../components/AuditReport.jsx'
-import { Card, ErrorBanner, Toggle } from '../components/ui.jsx'
+import LinkChecker from '../components/LinkChecker.jsx'
+import { Card, ErrorBanner, Toggle } from '../components/ui.jsx' 
 import { useApi } from '../hooks/useApi.js'
 import { useAudit } from '../hooks/useAudit.js'
 import { api } from '../services/api.js'
@@ -29,6 +30,8 @@ export default function AuditPage() {
   const [fileError, setFileError] = useState(null)
   const [useAi, setUseAi] = useState(false)
   const [useVision, setUseVision] = useState(false)
+  const [checkLinks, setCheckLinks] = useState(true)
+  const [inspectLinkContent, setInspectLinkContent] = useState(false)
   const [dragging, setDragging] = useState(false)
   const outputRef = useRef(null)
   const inputRef = useRef(null)
@@ -61,7 +64,7 @@ export default function AuditPage() {
     setText(state.text ?? '')
     if (state.autoRun) {
       // Samples use AI too when a key is configured; ask the server, as the toggle may not have loaded yet.
-      run(() => api.health().then((server) => api.auditText(state.text, server.ai.available)))
+      run(() => api.health().then((server) => api.auditText(state.text, { useAi: server.ai.available, checkLinks: true, inspectLinkContent: false })))
       showOutput()
     } else reset()
     navigate(location.pathname, { replace: true, state: null })
@@ -90,10 +93,11 @@ export default function AuditPage() {
   const submit = (event) => {
     event.preventDefault()
     const useAiNow = useAi && aiAvailable
+    const linkOpts = { checkLinks, inspectLinkContent }
     run(
       tab === 'text'
-        ? () => api.auditText(text, useAiNow)
-        : () => api.auditImage(file, { useAi: useAiNow, useVision: useVision && aiAvailable }),
+        ? () => api.auditText(text, { useAi: useAiNow, ...linkOpts })
+        : () => api.auditImage(file, { useAi: useAiNow, useVision: useVision && aiAvailable, ...linkOpts }),
     )
     showOutput()
   }
@@ -229,6 +233,8 @@ export default function AuditPage() {
                   hint="Sends the picture to Gemini to look for visual tricks."
                 />
               )}
+              <Toggle checked={checkLinks} onChange={setCheckLinks} label="Check links in ad" hint="Checks URL red flags and (if enabled on server) reputation/redirect signals. Never proves authenticity." />
+              <Toggle checked={inspectLinkContent && checkLinks} onChange={setInspectLinkContent} disabled={!checkLinks} label="Inspect link destination content (safe mode)" hint="Fetches page content safely (no JS) for suspicious login/payment/download cues. Requires server LINK_CONTENT_INSPECTION=on for full effect." />
             </div>
             <button type="submit" className="btn btn-primary w-full !px-7 !py-3 text-base sm:w-auto" disabled={!ready || busy}>
               <ScanSearch className="size-5" aria-hidden />
@@ -250,6 +256,8 @@ export default function AuditPage() {
           </>
         )}
       </div>
+
+      <LinkChecker />
     </div>
   )
 }

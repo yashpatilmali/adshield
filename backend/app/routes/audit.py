@@ -25,7 +25,8 @@ router = APIRouter(prefix="/api/audit", tags=["audit"])
 @router.post("/text", response_model=AuditResult)
 async def audit_text(body: TextAuditRequest):
     try:
-        result = await run_audit(body.text, use_ai=body.use_ai)
+        result = await run_audit(body.text, use_ai=body.use_ai, check_links=body.check_links,
+                                 inspect_link_content=body.inspect_link_content)
     except UnreadableAd as error:
         raise HTTPException(422, str(error)) from error
     return await run_in_threadpool(repository.save_audit, result)
@@ -40,7 +41,8 @@ def _as_jpeg(image: Image.Image) -> bytes:
 
 
 @router.post("/image", response_model=AuditResult)
-async def audit_image(file: UploadFile = File(...), use_ai: bool = Form(False), use_vision: bool = Form(False)):
+async def audit_image(file: UploadFile = File(...), use_ai: bool = Form(False), use_vision: bool = Form(False),
+                      check_links: bool = Form(True), inspect_link_content: bool = Form(False)):
     settings = get_settings()
     if PurePath(file.filename or "").suffix.lower() not in ocr_service.ALLOWED_EXTENSIONS:
         raise HTTPException(415, "Unsupported file type. Upload a PNG, JPG, JPEG or WEBP image.")
@@ -78,7 +80,8 @@ async def audit_image(file: UploadFile = File(...), use_ai: bool = Form(False), 
 
     try:
         result = await run_audit(text[:MAX_TEXT_LENGTH], use_ai=use_ai, ocr=ocr,
-                                 vision=(jpeg, "image/jpeg") if use_vision else None)
+                                 vision=(jpeg, "image/jpeg") if use_vision else None,
+                                 check_links=check_links, inspect_link_content=inspect_link_content)
     except UnreadableAd as error:
         raise HTTPException(422, str(error)) from error
 

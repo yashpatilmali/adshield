@@ -10,6 +10,16 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Restore the original URL after the GitHub Pages 404 fallback.
+      try {
+        var redirect = sessionStorage.getItem('adshield:redirect')
+        if (redirect) {
+          sessionStorage.removeItem('adshield:redirect')
+          if (redirect !== location.href) history.replaceState(null, '', redirect)
+        }
+      } catch (error) {}
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

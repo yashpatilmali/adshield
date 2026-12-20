@@ -13,6 +13,8 @@ MAX_TEXT_LENGTH = 10_000
 class TextAuditRequest(BaseModel):
     text: str = Field(..., max_length=MAX_TEXT_LENGTH)
     use_ai: bool = False
+    check_links: bool = True
+    inspect_link_content: bool = False
 
     @field_validator("text")
     @classmethod
@@ -163,6 +165,50 @@ class OCRInfo(BaseModel):
     lines: list[OCRLine]
 
 
+class LinkSignal(BaseModel):
+    label: str
+    detail: str
+    severity: Severity = "verify"
+    source: str = "heuristic"  # heuristic | fetch | content | google_safe_browsing | link_intel
+
+
+class LinkContentInspection(BaseModel):
+    final_url: str = ""
+    title: str = ""
+    text_excerpt: str = ""
+    login_form_detected: bool = False
+    payment_form_detected: bool = False
+    download_prompt_detected: bool = False
+    brand_mentions: list[str] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+    # Marketplace/listing analysis (best-effort from static public content).
+    listing_available: bool = False
+    listing_title: str = ""
+    listing_price: str = ""
+    listing_description: str = ""
+    seller_name: str = ""
+    seller_age: str = ""
+    location_claims: list[str] = Field(default_factory=list)
+    photo_reuse_hint: str = ""
+    scam_cues: list[str] = Field(default_factory=list)
+    buyer_checks: list[str] = Field(default_factory=list)
+
+
+class LinkCheck(BaseModel):
+    url: str
+    normalized_url: str
+    domain: str
+    final_url: str = ""
+    verdict: Literal["suspicious", "unverified", "no_known_threat", "clear"]
+    title: str
+    summary: str
+    redirect_chain: list[str] = Field(default_factory=list)
+    http_status: int | None = None
+    checked_at: str | None = None
+    signals: list[LinkSignal] = Field(default_factory=list)
+    content_inspection: LinkContentInspection | None = None
+
+
 class AuditResult(BaseModel):
     id: int | None = None
     created_at: str
@@ -180,3 +226,4 @@ class AuditResult(BaseModel):
     notice: str | None = None
     visual_observations: list[str] = Field(default_factory=list)
     image_url: str | None = None
+    link_checks: list[LinkCheck] = Field(default_factory=list)

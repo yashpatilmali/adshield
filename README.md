@@ -11,67 +11,75 @@ It works with **no API key and no internet**. Google Gemini can be switched on a
 
 ## Quick start
 
-You need **Python 3.11, 3.12 or 3.13**, and **Node.js 22.12+** (20.19+ also works) to build the web app once.
-The built app is not kept in version control, so after cloning, build it first:
+You need **Python 3.11+** and **Node.js 22.12+** (20.19+ also works) to build the frontend once.
+
+### 1) Build frontend (once)
 
 ```bash
-cd adshield-ai/frontend
+cd frontend
 npm install
 npm run build
+cd ..
 ```
 
-On Windows use `npm.cmd`. Then start the backend, which serves the built app.
-Installing needs internet and about 1 GB of free disk space. Start in the folder that contains `adshield-ai`.
+### 2) Run backend
 
-### Windows (PowerShell)
+**macOS / Linux**
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   # then add your GEMINI_API_KEY in backend/.env (optional)
+uvicorn app.main:app --port 8000
+```
 
+**Windows (PowerShell)**
 ```powershell
-cd adshield-ai\backend
+cd backend
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env   # then add your GEMINI_API_KEY in backend/.env (optional)
+uvicorn app.main:app --port 8000
 ```
 
-These commands call the virtual environment's Python directly, so the PowerShell execution policy does not get in the way.
+Open **http://localhost:8000**. Stop with `Ctrl+C`.
 
-### macOS and Linux
+Next time:
+```bash
+cd backend
+source .venv/bin/activate      # Windows: .\.venv\Scripts\Activate.ps1
+uvicorn app.main:app --port 8000
+```
+
+## Frontend dev (optional)
 
 ```bash
-cd adshield-ai/backend
-python3 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m uvicorn app.main:app --port 8000
+cd frontend
+npm install
+npm run dev
 ```
 
-Open **http://localhost:8000**. Stop the server with `Ctrl+C`. Next time, only the last command is needed.
-
-## Work on the frontend
-
-This needs **Node.js 22.12 or newer** (20.19+ also works).
-
-Keep the backend running, then in a second terminal:
-
-```powershell
-cd adshield-ai\frontend
-npm.cmd install
-npm.cmd run dev
-```
-
-On macOS or Linux, type `npm` instead of `npm.cmd`. Open **http://localhost:5173**; changes appear immediately and `/api`
-is forwarded to port 8000. Add `--reload` to the uvicorn command to reload the backend on changes too.
-
-When you are done, run `npm.cmd run build` so that port 8000 serves your new version.
+Open **http://localhost:5173** (`/api` proxies to `:8000`). After changes, run `npm run build`.
 
 ## Turn on Gemini (optional)
 
 1. Create an API key in Google AI Studio (aistudio.google.com).
-2. In `backend`, copy the example settings file: `Copy-Item .env.example .env` (macOS/Linux: `cp .env.example .env`).
-3. Open `.env` and set `GEMINI_API_KEY=your-key`.
+2. In `backend`, copy the example settings file:
+   - Windows (PowerShell): `Copy-Item .env.example .env`
+   - macOS/Linux: `cp .env.example .env`
+3. Open `backend/.env` and set:
+   ```env
+   GEMINI_API_KEY=your-key-here
+   GEMINI_MODEL=gemini-2.5-flash
+   AI_PROVIDER=gemini
+   ```
 4. Restart the backend. The top bar changes from "Rule engine only" to "Rules + Gemini AI".
 
-The key stays on the server. Never put it in any frontend file. Quotas and pricing follow Google's current terms.
+The key stays on the server (backend only). Never put it in any frontend file or `frontend/.env`. 
+You can use any Gemini model your Google AI Studio key has access to by changing `GEMINI_MODEL`. 
+Quotas and pricing follow Google's current terms.
 
 ---
 
@@ -93,6 +101,7 @@ means no pattern matched; it does not verify the claims.
 ## Features
 
 - Text audit and image audit (PNG, JPG, JPEG, WEBP) with on-device OCR
+- Link checks: URL red flags, safe redirect/final-URL resolution, optional Google Safe Browsing reputation, optional safe content inspection (no JS)
 - Three risk dimensions: price and discount, scarcity and urgency, quality and guarantee
 - Discount arithmetic check (old price, new price and claimed percentage must agree)
 - Colour and underline highlighting: red high, orange medium, yellow needs verification, green no concern found
@@ -109,7 +118,7 @@ means no pattern matched; it does not verify the claims.
 | Frontend | React, Vite, Tailwind CSS, React Router, Lucide icons, Recharts, Framer Motion |
 | Backend | Python, FastAPI, Pydantic, Uvicorn |
 | Analysis | Deterministic rule engine (49 text rules plus price arithmetic) |
-| AI (optional) | Gemini Flash (`gemini-3.8-flash` by default) through the Interactions REST API |
+| AI (optional) | Gemini Flash (`gemini-2.5-flash` by default) through the Interactions REST API |
 | OCR | RapidOCR on ONNX Runtime (models ship inside the package); Tesseract as a fallback if installed |
 | Storage | SQLite |
 
@@ -134,7 +143,7 @@ means no pattern matched; it does not verify the claims.
 ### Folder structure
 
 ```
-adshield-ai/
+.
 ├── README.md
 ├── backend/
 │   ├── requirements.txt, .env.example, pytest.ini
@@ -192,8 +201,7 @@ score = 100 - 0.35 x price penalty - 0.30 x urgency penalty - 0.35 x quality pen
 - **Critical-claim limit.** A disease cure, extreme weight loss, a body change on a fixed timetable, or assured
   investment returns limits the score to **45**. Two or more kinds limit it to **25**. Without this, the 35% weight would
   leave a miracle-cure ad at "Medium". The report shows this as a separate line in the calculation.
-- AI findings are worth at most 45, 25 or 10 points, at most 50 per category. The AI can add concerns but cannot remove
-  a rule finding or raise the score.
+- AI findings are worth 70 (high), 45 (medium), or 20 (needs verification) points, capped at 100 per category. AI can add concerns and materially lower the score, but it cannot remove a rule finding or raise the score.
 
 | Score | Result |
 |---|---|
@@ -215,17 +223,35 @@ buyers and for showing a family member why an offer is risky.
 **Why it was built.** A single score warns about one ad. Seeing the sequence (big discount, then shortage, then deadline)
 teaches the pattern, so people can recognise it in the next one.
 
+## Marketplace listing / chat-fraud checks
+
+AdShield now includes marketplace-specific rules for ad text and pasted chat messages:
+- advance/token payment, courier/shipping/registration fee before inspection/delivery
+- UPI/QR/collect-request and OTP/PIN/code requests
+- off-platform contact (WhatsApp/Telegram/phone), refund/receive-money codes
+- too-good-to-be-true price bait
+
+For a marketplace URL (for example OLX/Facebook Marketplace), AdShield's safe static fetch attempts to read listing title, price, description, seller age/name, location claims, and photo-reuse hints. If the specific listing is unavailable (redirected to a generic search/category page), the result is explicitly **Unverified** with buyer checks (meet/inspect first, keep chat on-platform, no advance payment/OTP/UPI PIN, verify item/IMEI, compare photos/price).
+
+These checks are evidence-based and advisory. They do not prove a listing is real or fake.
+
 ## Environment variables (`backend/.env`)
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | empty | Enables AI analysis |
-| `GEMINI_MODEL` | `gemini-3.8-flash` | Gemini model name |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model name (any Gemini model supported by your API key; e.g. `gemini-2.5-flash`, `gemini-2.0-flash`) |
 | `AI_PROVIDER` | `gemini` | Set to `none` to disable AI even with a key |
 | `AI_TIMEOUT_SECONDS` | `20` | Longest wait for the AI before falling back to the rule engine |
 | `DATABASE_PATH` | `data/adshield.db` | SQLite file; images are stored beside it in `uploads/` |
 | `MAX_UPLOAD_MB` | `8` | Largest image accepted |
 | `CORS_ORIGINS` | localhost:5173 | Allowed browser origins if the frontend is hosted elsewhere |
+| `LINK_INTEL_PROVIDER` | `none` | Optional link reputation provider (`google_safe_browsing` or `none`) |
+| `GOOGLE_SAFE_BROWSING_API_KEY` | empty | API key for Google Safe Browsing (used only when provider is enabled) |
+| `LINK_CHECK_TIMEOUT_SECONDS` | `8` | Timeout for link checks |
+| `LINK_CHECK_MAX_URLS` | `5` | Max URLs checked per audit |
+| `LINK_CONTENT_INSPECTION` | `off` | Allow safe destination content inspection (`on`/`off`) |
+| `LINK_FETCH_CHECKS` | `off` | Enable safe redirect/final-URL checks during audits when provider/content inspection is not configured
 
 The frontend has one optional variable, `VITE_API_URL`, needed only when the API is on another origin.
 
@@ -237,12 +263,14 @@ Interactive docs are at **http://localhost:8000/docs** while the server runs.
 |---|---|---|
 | POST | `/api/audit/text` | Audit pasted text. Body: `{"text": "...", "use_ai": false}` |
 | POST | `/api/audit/image` | Audit an image. Form fields: `file`, `use_ai`, `use_vision` |
+| POST | `/api/links/check` | Check a suspicious link. Body: `{"url":"...", "inspect_content": false, "use_ai": false}` |
 | GET | `/api/audit/history` | Past audits. Query: `limit` (1 to 100), `offset`, `risk` |
 | GET | `/api/audit/{audit_id}` | One full report |
 | GET | `/api/audit/{audit_id}/image` | The stored image of an image audit |
 | DELETE | `/api/audit/{audit_id}` | Delete an audit and its image |
 | GET | `/api/samples` | The sample ads |
 | GET | `/api/dashboard/stats` | Totals, averages, category risk, trend |
+| POST | `/api/links/check` | Check a suspicious URL (red flags, redirect/final URL, optional reputation/content cues) |
 | GET | `/api/health` | Server status, rule count, whether AI is available |
 
 Errors come back as `{"detail": "readable message"}` with status 400, 404, 413, 415, 422 or 503.
@@ -307,6 +335,11 @@ cd backend
 
 The tests use a temporary database. AI tests use a fake HTTP transport, so no key or network is needed.
 
+If you have pytest installed in your environment, run:
+```bash
+python -m pytest backend/tests -q
+```
+
 ## Three-minute demo script
 
 1. Landing page: click the highlights on the example ad.
@@ -331,6 +364,7 @@ The tests use a temporary database. AI tests use a fake HTTP transport, so no ke
 ## Limitations
 
 - It judges how an ad is worded. It cannot check real prices, stock levels, certificates or product performance.
+- **Link authenticity is evidence-based, not guaranteed.** The app flags URL red flags, can resolve redirects/final URL, can use reputation lookup (e.g. Google Safe Browsing when configured), and can optionally inspect destination content cues in safe mode (no JS). It still **cannot prove a site is authentic/owned by a brand**. "No known threat" is not proof of safety.
 - Rules cover English and a few Hinglish phrases. Ads mostly in other scripts are refused unless AI is on.
 - OCR can misread decorative fonts. Use "Edit text and audit again" to correct it.
 - Purely visual tricks, such as a countdown graphic, need the AI vision option.
@@ -348,5 +382,3 @@ The tests use a temporary database. AI tests use a fake HTTP transport, so no ke
 - Shareable PDF report
 - A trained classifier alongside the rules, evaluated on labelled ads
 - Accounts, rate limiting and a hosted deployment
-#   a d s h i e l d  
- 

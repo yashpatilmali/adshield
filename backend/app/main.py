@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from app.config import FRONTEND_DIST, get_settings
 from app.database.db import init_db
-from app.routes import audit, dashboard, samples, system
+from app.routes import audit, dashboard, links, samples, system
 
 
 @asynccontextmanager
@@ -32,7 +32,7 @@ async def validation_error(_: Request, error: RequestValidationError):
     return JSONResponse({"detail": f"{field}: {message}" if field else message}, status_code=422)
 
 
-for router in (audit.router, samples.router, dashboard.router, system.router):
+for router in (audit.router, links.router, samples.router, dashboard.router, system.router):
     app.include_router(router)
 
 

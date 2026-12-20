@@ -51,6 +51,8 @@ def _verify_list(findings: list[Finding]) -> list[str]:
         checks.append("Reload the page or come back later: see whether the timer or stock count resets.")
     if rules & {"quality.certification", "quality.clinical_claim", "quality.authority_endorsement"}:
         checks.append("Look up any certificate, licence or study on the issuing body's official website.")
+    if any(r.startswith("link.") for r in rules):
+        checks.append("Do not open ad links blindly. Type the brand's official website yourself and compare the exact domain.")
     if "quality" in dimensions:
         checks.append("Search for independent reviews outside the seller's own page.")
     checks.append("Read the return, refund and warranty terms.")
@@ -70,6 +72,8 @@ def _precautions(findings: list[Finding], score: ScoreBreakdown) -> list[str]:
                            "before sending any money.")
     if "price.auto_renew" in rules:
         precautions.append("Set a reminder to cancel before the renewal date, and check how to cancel first.")
+    if any(r.startswith("link.") for r in rules):
+        precautions.append("Do not enter passwords, OTPs, or card/UPI details on a link from an ad until you verify the domain.")
     if score.risk_level != "low":
         precautions.append("Prefer cash on delivery or a credit card over advance bank or UPI transfers.")
     precautions.append("Save a screenshot of the advertisement and keep your bill.")

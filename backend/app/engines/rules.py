@@ -264,6 +264,67 @@ PRICE_RULES = [
         ),
     ),
     Rule(
+        id="price.advance_payment_scam", dimension="price", severity="high",
+        title="Advance payment before delivery/inspection", tactic="Payment trap",
+        why="Scammers often ask for money before you can see the item or receive it.",
+        consumer="Do not pay in advance to an unknown seller. For marketplace listings, inspect first and pay only through a safe, verified method.",
+        question="Can I inspect the item and pay only after delivery/verification through an official channel?",
+        patterns=(
+            r"\b(?:pay|send|transfer)\s+(?:full|some|a\s+)?(?:advance|token|booking|deposit)\b",
+            r"\b(?:advance|token)\s+(?:payment|required|needed)\b",
+            r"\bpay\s+before\s+(?:delivery|inspection|meeting)\b",
+            r"\b(?:shipping|courier|delivery|parcel|registration|customs?)\s+(?:fee|charge|charges)\s+(?:first|before)\b",
+            r"\bpay\s+(?:shipping|courier|delivery|registration)\s+(?:fee|charge)\b",
+        ),
+    ),
+    Rule(
+        id="price.upi_qr_request", dimension="price", severity="high",
+        title="UPI/QR/card details requested", tactic="Payment trap",
+        why="Requests to pay via UPI/QR/card details outside a trusted checkout can be used for fraud.",
+        consumer="Do not share UPI PIN/OTP/card details or scan unknown QR codes to receive money.",
+        question="Can I pay using a trusted platform checkout or cash on delivery after inspection?",
+        patterns=(
+            r"\b(?:scan|send\s+(?:to|on))\s+(?:this\s+)?(?:qr|upi)\b",
+            r"\b(?:share|send)\s+(?:your\s+)?(?:upi\s*id|upi|qr\s*code|gpay|phonepe|paytm)\b",
+            r"\bpay\s+(?:via|through)\s+(?:upi|qr|gpay|phonepe|paytm)\b",
+        ),
+    ),
+    Rule(
+        id="price.otp_request", dimension="price", severity="high", negatable=False,
+        title="OTP/code/PIN requested", tactic="Account/payment trap",
+        why="Legitimate buyers/sellers do not need your OTP, UPI PIN, or verification code.",
+        consumer="Never share OTP, UPI PIN, CVV, or verification codes. This is a common scam signal.",
+        question="Why do you need an OTP/code/PIN? (A legitimate transaction should not require this.)",
+        patterns=(
+            r"\b(?:share|send|tell|give)\s+(?:me\s+)?(?:the\s+)?(?:otp|one\s*time\s+password|verification\s+code|code|pin|upi\s*pin|cvv)\b",
+            r"\b(?:otp|verification\s+code|upi\s*pin)\s+(?:required|needed|share)\b",
+        ),
+    ),
+    Rule(
+        id="quality.off_platform_contact", dimension="quality", severity="medium",
+        title="Move conversation off-platform", tactic="Evasion tactic",
+        why="Scammers move chats to WhatsApp/Telegram/phone to avoid platform monitoring and protections.",
+        consumer="Keep communication on the marketplace platform and avoid off-platform payment/contact until verified.",
+        question="Can we keep the full conversation and transaction on the official platform?",
+        patterns=(
+            r"\b(?:contact|message|call|whatsapp|telegram)\s+(?:me\s+)?(?:on|at)\s+(?:whatsapp|telegram|\+?\d[\d\s\-]{7,})\b",
+            r"\b(?:move|continue)\s+(?:to|on)\s+(?:whatsapp|telegram)\b",
+            r"\bwhatsapp\s+me\b",
+        ),
+    ),
+    Rule(
+        id="quality.refund_code_scam", dimension="quality", severity="high", negatable=False,
+        title="Refund/receive-money code request", tactic="Payment scam",
+        why="Codes/QR 'to receive money' or 'refund' can trick you into approving a debit.",
+        consumer="Do not enter codes or approve collect requests to receive a refund/payment.",
+        question="Can you use the platform's official refund flow instead of a code/QR?",
+        patterns=(
+            r"\b(?:enter|share|tell)\s+(?:this\s+)?(?:code|otp)\s+(?:to\s+)?(?:receive|get)\s+(?:money|refund|payment)\b",
+            r"\b(?:scan|approve)\s+(?:this\s+)?(?:qr|request)\s+(?:to\s+)?(?:receive|get)\s+(?:refund|money|payment)\b",
+            r"\bcollect\s+request\b",
+        ),
+    ),
+    Rule(
         id="price.conditional_price", dimension="price", severity="medium", points=30,
         title="Headline price depends on cashback or exchange", tactic="Drip pricing",
         why="You pay more at checkout than the advertised 'effective' price, and the benefit may come later or not at all.",
@@ -623,7 +684,7 @@ QUALITY_RULES = [
     ),
 ]
 
-RULES = URGENCY_RULES + PRICE_RULES + QUALITY_RULES
+RULES = URGENCY_RULES + PRICE_RULES + QUALITY_RULES  # marketplace rules are included in PRICE_RULES/QUALITY_RULES above
 
 # --------------------------------------------------------------------------- #
 # Transparency signals: (title, note, pattern). Shown in green, never scored.
